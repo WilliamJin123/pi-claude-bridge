@@ -47,6 +47,13 @@ export const CC_CHILD_ENV = {
 	CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH: "16384",
 } as const;
 
+// The bundled Claude Code is older than the 5.6 models and caps their replies at 32K.
+// Drop this with the SDK bump that knows them (#335). A value the user exports wins.
+export function outputLimitEnv(modelId: string, parent: NodeJS.ProcessEnv = process.env): Record<string, string> {
+	const capped = modelId === "claude-opus-5-6" || modelId === "claude-sonnet-5-6";
+	return capped && !parent.CLAUDE_CODE_MAX_OUTPUT_TOKENS ? { CLAUDE_CODE_MAX_OUTPUT_TOKENS: "128000" } : {};
+}
+
 // Set by Claude Code on its own child processes (eXe(), its session-env list and
 // hook env in 2.1.308), or exported by that parent. When pi runs inside a Claude Code
 // session they describe that session, not ours: the SDK stamps its own entrypoint and

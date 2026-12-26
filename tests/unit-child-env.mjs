@@ -8,6 +8,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 const { __test } = await import("../src/index.js");
+const { outputLimitEnv } = await import("../src/cc-child.js");
 const { activateWithMockPi } = await import("./lib/mock-pi.mjs");
 
 describe("Claude Code child environment", () => {
@@ -22,6 +23,12 @@ describe("Claude Code child environment", () => {
 			CLAUDE_CODE_TOTAL_TOKENS_REMINDER: "off",
 			CLAUDE_CODE_MAX_MCP_DESCRIPTION_LENGTH: "16384",
 		});
+	});
+
+	it("raises the 5.6 models' reply limit, unless the user set one", () => {
+		assert.deepEqual(outputLimitEnv("claude-sonnet-5-6", {}), { CLAUDE_CODE_MAX_OUTPUT_TOKENS: "128000" });
+		assert.deepEqual(outputLimitEnv("claude-sonnet-5-6", { CLAUDE_CODE_MAX_OUTPUT_TOKENS: "9000" }), {});
+		assert.deepEqual(outputLimitEnv("claude-haiku-5-5", {}), {});
 	});
 
 	it("keeps the traffic flag off pi's own process, where every command pi runs would inherit it", () => {
