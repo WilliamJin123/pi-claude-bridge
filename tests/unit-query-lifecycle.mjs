@@ -342,6 +342,17 @@ it("session_shutdown closes its own parked query (a terminate:true tool's) and l
 });
 
 
+it("session_shutdown ends a running reply as an abort that names the closed session", { timeout: 5000 }, async () => {
+	scripts.push({ boot: true });
+	const running = call([user("hello")]);
+	while (!calls[0]?.pulled) await tick();
+	for (const fn of handlers.session_shutdown) fn({}, { sessionManager: { getSessionId: () => "pi" } });
+	const reply = await running.result();
+	assert.equal(reply.stopReason, "aborted");
+	assert.equal(reply.errorMessage, "Session closed");
+	await calls[0].exited;
+});
+
 it("a synthetic durable-host continuation is grouped with its next assistant, not fabricated as a pi slot", async () => {
 	const ask = user("tool"), controller = new AbortController();
 	scripts.push({ tool: true });

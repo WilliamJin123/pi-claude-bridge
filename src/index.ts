@@ -893,7 +893,7 @@ function closeSessionQueries(piSessionId: string): void {
 			`${c.activeQuery ? "session_shutdown: closing parked query" : "WARNING: session_shutdown left a context with no query"} — `
 			+ `pendingToolCalls=${c.pendingToolCalls.size} promptStream=${c.promptStream !== null}`,
 		);
-		discardRewrittenQuery(c);
+		discardRewrittenQuery(c, "closed");
 	}
 }
 
@@ -1800,13 +1800,13 @@ const CONTINUE_AFTER_RESUME_PROMPT =
  *  rewritten history — this tool result included, since it is already in that
  *  history — so the turn continues instead of ending here. Nothing is lost by
  *  killing the subprocess: pi owns the only copy of the conversation that counts. */
-function discardRewrittenQuery(c: QueryContext): void {
+function discardRewrittenQuery(c: QueryContext, why: "rewritten" | "closed" = "rewritten"): void {
 	// A failed commit reaches the caller, but never leaves the query parked.
 	try { c.commitRecording?.(true); }
-	finally { dropParkedQuery(c); }
+	finally { dropParkedQuery(c, why); }
 }
 
-function dropParkedQuery(c: QueryContext): void {
+function dropParkedQuery(c: QueryContext, why: "rewritten" | "closed"): void {
 	c.discarded = true;
 	c.activeQuery = null;
 	activeQueryContexts.delete(c);
@@ -1817,9 +1817,11 @@ function dropParkedQuery(c: QueryContext): void {
 	// Null when no query is running (a context discarded before launch).
 	c.stopProcess?.();
 	if (c.currentPiStream && c.turnOutput) {
-		c.turnOutput.stopReason = "error";
-		c.turnOutput.errorMessage = "Conversation replaced";
-		endCurrentPiStream(c, { type: "error", reason: "error", error: c.turnOutput });
+		// A reply cut off because pi is closing is no fault: the user sees this text on resume.
+		const reason = why === "closed" ? "aborted" : "error";
+		c.turnOutput.stopReason = reason;
+		c.turnOutput.errorMessage = why === "closed" ? "Session closed" : "Conversation replaced";
+		endCurrentPiStream(c, { type: "error", reason, error: c.turnOutput });
 	}
 	if (c.piSessionId) historyRewrittenBySession.delete(c.piSessionId);
 	debug("provider: discarded parked query; its recorded prefix remains available for a fork");
