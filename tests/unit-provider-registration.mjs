@@ -64,6 +64,16 @@ describe("provider registration across module instances", () => {
 		assert.ok(registered[0].config.streamSimple, "the registration carries this instance's stream fn");
 	});
 
+	it("later instance registers when the provider is there without models: models.json only overrides its limits", async () => {
+		const { default: activateFresh } = await import("../src/index.js?overrides-only-child");
+		const { registered, emit } = activateWithMockPi(activateFresh);
+		emit("session_start", {}, { ...sessionCtx, modelRegistry: { getProvider: () => ({ name: PROVIDER_ID, getModels: () => [] }) } });
+		assert.equal(registered.length, 1, "no models is no registration");
+
+		emit("session_start", {}, { ...sessionCtx, modelRegistry: { getProvider: () => ({ name: PROVIDER_ID, getModels: () => [{ id: "claude" }] }) } });
+		assert.equal(registered.length, 1, "with models it is one");
+	});
+
 	it("later instance does not re-register when the registry already has the provider", async () => {
 		const { default: activateFresh } = await import("../src/index.js?shared-registry-child");
 		const { registered, emit } = activateWithMockPi(activateFresh);

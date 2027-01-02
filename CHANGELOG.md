@@ -2,6 +2,7 @@
 
 ## UNRELEASED
 
+- **Fix: a second session in one process finds the models when `models.json` overrides them** — A `claude-bridge` entry with only `modelOverrides` counted as a registration, so the session had no Claude model.
 - **Fix: bridge sessions no longer show in Claude Code's `/resume`** — Records the bridge writes on a rebuild (compaction, `/tree`, model change) carry the SDK's label, not the terminal's.
 - **Fix: a reply cut off when pi closes says "Session closed"** — It was stored as the error "Conversation replaced", though nothing was replaced.
 - **Fix: replies up to 128K on Opus 5.6 and Sonnet 5.6** — Fork only, until the SDK bump in #335.

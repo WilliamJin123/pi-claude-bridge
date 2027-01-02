@@ -2498,7 +2498,9 @@ export default function (pi: ExtensionAPI) {
 		// Later instance: register only if this session's registry lacks the provider.
 		debug(`provider: deferring registration decision to session_start (module=${moduleInstanceId})`);
 		pi.on("session_start", (_event, ctx) => {
-			if (ctx.modelRegistry.getProvider(PROVIDER_ID)) {
+			// An entry in models.json that only overrides limits makes a provider with no models. That is not a registration.
+			const known = ctx.modelRegistry.getProvider(PROVIDER_ID);
+			if (known && known.getModels?.().length !== 0) {
 				debug(`provider: registry already has ${PROVIDER_ID}, skipping registration (module=${moduleInstanceId})`);
 				return;
 			}
